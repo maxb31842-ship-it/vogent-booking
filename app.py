@@ -154,9 +154,12 @@ def book_appointment():
 
     try:
         tz = pytz.timezone(TIMEZONE)
-        start_dt = dt_parser.parse(date_time_str)
+        now = datetime.now(tz)
+        start_dt = dt_parser.parse(date_time_str, default=datetime(now.year, now.month, now.day, tzinfo=tz))
         if start_dt.tzinfo is None:
             start_dt = tz.localize(start_dt)
+        if start_dt < now:
+            start_dt = start_dt.replace(year=now.year + 1)
         end_dt = start_dt + timedelta(minutes=duration)
 
         description = f"Service: {service_name}\nCustomer: {customer_name}\nPhone: {customer_phone}"
@@ -247,9 +250,12 @@ def reschedule_appointment():
 
         event = cal.events().get(calendarId=CALENDAR_ID, eventId=event_id).execute()
 
-        new_start = dt_parser.parse(new_date_time_str)
+        now = datetime.now(tz)
+        new_start = dt_parser.parse(new_date_time_str, default=datetime(now.year, now.month, now.day, tzinfo=tz))
         if new_start.tzinfo is None:
             new_start = tz.localize(new_start)
+        if new_start < now:
+            new_start = new_start.replace(year=now.year + 1)
         new_end = new_start + timedelta(minutes=duration)
 
         event["start"] = {"dateTime": new_start.isoformat(), "timeZone": TIMEZONE}
